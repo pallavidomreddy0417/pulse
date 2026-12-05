@@ -1,0 +1,53 @@
+services:
+  pulse:
+    build: .
+    image: pulse-api-automation:latest
+    container_name: pulse
+    restart: unless-stopped
+    ports:
+      - "${PULSE_PORT:-8080}:8080"
+      # Used when TLS_CERT/TLS_KEY are configured (the app listens on 443 in that mode).
+      - "${PULSE_TLS_PORT:-443}:443"
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      DATA_DIR: /data
+      # Generate with: openssl rand -hex 48
+      JWT_SECRET: "${JWT_SECRET:-}"
+      JWT_EXPIRES_IN: "${JWT_EXPIRES_IN:-7d}"
+      # Optional bootstrap admin (created on first boot when missing).
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      ADMIN_NAME: "${ADMIN_NAME:-Administrator}"
+      # Set to "false" to close public registration after the first user.
+      ALLOW_REGISTRATION: "${ALLOW_REGISTRATION:-true}"
+      # auto = Secure cookie only over HTTPS; true/false to force.
+      COOKIE_SECURE: "${COOKIE_SECURE:-auto}"
+      REQUEST_TIMEOUT_MS: "${REQUEST_TIMEOUT_MS:-30000}"
+      MAX_RESPONSE_BYTES: "${MAX_RESPONSE_BYTES:-1000000}"
+      # Optional built-in TLS. Paths are inside the container; mount certs read-only below.
+      TLS_CERT: "${TLS_CERT:-}"
+      TLS_KEY: "${TLS_KEY:-}"
+      TLS_PORT: 443
+      # Host-facing HTTPS port, used to build the HTTP→HTTPS redirect.
+      TLS_PUBLIC_PORT: "${PULSE_TLS_PORT:-443}"
+      # "true" redirects HTTP to HTTPS; "false" keeps the HTTP port for health checks only.
+      HTTPS_REDIRECT: "${HTTPS_REDIRECT:-true}"
+      # Issuer shown in authenticator apps for 2FA setup.
+      TWO_FACTOR_ISSUER: "${TWO_FACTOR_ISSUER:-Pulse}"
+    volumes:
+      - pulse-data:/data
+      - "${TLS_DIR:-./certs}:/certs:ro"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/api/health').then(r => process.exit([200,301].includes(r.status) ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  pulse-data:
