@@ -112,6 +112,9 @@ export const DEFAULT_PROJECT_SETTINGS = {
   negativeMissingField: true,
   negativeInvalidJson: true,
   negativeNoAuth: true,
+  // A create/update that reports the resource already exists is an expected
+  // positive outcome (the request is effectively idempotent), not a failure.
+  duplicateAsPass: true,
 };
 
 export function projectSettings(project) {

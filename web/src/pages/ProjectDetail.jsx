@@ -96,6 +96,19 @@ function SettingsModal({ open, onClose, project, onSaved }) {
             onChange={(event) => setSettings({ ...settings, slaMs: Number(event.target.value) })}
           />
         </Field>
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 px-3.5 py-3">
+          <div>
+            <p className="text-sm font-medium text-slate-800">Duplicate / already exists</p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Treat a 400/409/422 "already exists" reply to a create or update request as a pass.
+            </p>
+          </div>
+          <Toggle
+            checked={settings.duplicateAsPass ?? true}
+            onChange={(value) => setSettings({ ...settings, duplicateAsPass: value })}
+            label="Duplicate / already exists"
+          />
+        </div>
         <div className="space-y-1">
           {toggleKeys.map(([key, label, hint]) => (
             <div key={key} className="flex items-center justify-between gap-4 rounded-xl border border-slate-200 px-3.5 py-3">
@@ -442,6 +455,12 @@ export default function ProjectDetail() {
               <div className="flex items-center justify-between">
                 <dt className="text-slate-500">Negative tests</dt>
                 <dd className="font-semibold text-slate-800">{project.settings?.autoNegative ? 'enabled' : 'disabled'}</dd>
+              </div>
+              <div className="flex items-center justify-between">
+                <dt className="text-slate-500">Duplicate responses</dt>
+                <dd className="font-semibold text-slate-800">
+                  {project.settings?.duplicateAsPass === false ? 'fail' : 'pass'}
+                </dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-slate-500">Test cases</dt>

@@ -39,6 +39,7 @@ test('generates positive, negative and scenario coverage', () => {
   const loginPositive = positive.find((entry) => entry.name === 'Login');
   assert.equal(loginPositive.spec.expectedStatus[0], 200);
   assert.equal(loginPositive.spec.expectJson, true);
+  assert.equal(loginPositive.spec.duplicateAsPass, true);
   assert.ok(loginPositive.spec.script.includes('pm.test'));
 
   const names = negative.map((entry) => entry.name);
@@ -62,6 +63,12 @@ test('a narrower project policy generates no negative tests', () => {
   assert.equal(tests.filter((entry) => entry.category === 'negative').length, 0);
   const login = tests.find((entry) => entry.name === 'Login');
   assert.equal(login.spec.maxResponseTimeMs, 1200);
+
+  const strict = generateSuite({
+    requests: parsed.requests,
+    settings: { duplicateAsPass: false },
+  });
+  assert.equal(strict.tests.find((entry) => entry.name === 'Login').spec.duplicateAsPass, false);
 });
 
 test('postman script shim records assertions, logs and variable updates', () => {

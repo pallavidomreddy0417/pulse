@@ -502,6 +502,7 @@ Stored per project as JSON (`projects.settings`), editable in the UI:
 | `negativeMissingField` | `true` | Generate the missing-body-field case |
 | `negativeInvalidJson` | `true` | Generate the malformed-JSON case |
 | `negativeNoAuth` | `true` | Generate the missing-credentials case |
+| `duplicateAsPass` | `true` | Treat 400/409/422 "already exists" replies to POST/PUT/PATCH as an expected duplicate |
 
 ### 5.8 Determinism
 

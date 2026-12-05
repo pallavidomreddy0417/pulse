@@ -229,6 +229,7 @@ Per-project generation settings (editable in the UI):
 | `negativeMissingField` | `true` | Remove a required JSON body field |
 | `negativeInvalidJson` | `true` | Send malformed JSON |
 | `negativeNoAuth` | `true` | Strip credentials from authenticated requests |
+| `duplicateAsPass` | `true` | Treat a 400/409/422 "already exists" reply to a POST/PUT/PATCH as an expected duplicate (pass) |
 
 Regenerating a collection preserves enabled/disabled toggles for tests whose generated names match.
 

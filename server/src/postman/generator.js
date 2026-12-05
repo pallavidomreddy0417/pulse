@@ -50,6 +50,7 @@ function buildPositiveTest(request, settings) {
     requiredFields: Array.isArray(meta.requiredFields) ? meta.requiredFields : [],
     script: request.scripts?.test || '',
     expect4xx: false,
+    duplicateAsPass: settings.duplicateAsPass !== false,
     override: null,
   };
   return {
@@ -259,6 +260,7 @@ export function generateSuite({ requests, settings = {} }) {
     negativeMissingField: true,
     negativeInvalidJson: true,
     negativeNoAuth: true,
+    duplicateAsPass: true,
     ...settings,
   };
   const deps = buildDependencies(requests);

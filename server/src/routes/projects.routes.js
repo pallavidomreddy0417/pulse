@@ -194,7 +194,13 @@ router.patch(
         const sla = toInt(incoming.slaMs, current.slaMs);
         next.slaMs = Math.min(Math.max(sla, 100), 120000);
       }
-      for (const key of ['autoNegative', 'negativeMissingField', 'negativeInvalidJson', 'negativeNoAuth']) {
+      for (const key of [
+        'autoNegative',
+        'negativeMissingField',
+        'negativeInvalidJson',
+        'negativeNoAuth',
+        'duplicateAsPass',
+      ]) {
         if (incoming[key] !== undefined) next[key] = Boolean(incoming[key]);
       }
       updates.push('settings = ?');

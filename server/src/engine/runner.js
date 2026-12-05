@@ -136,7 +136,25 @@ function buildSnapshot(spec) {
   };
 }
 
-function statusAssertion(status, spec) {
+const DUPLICATE_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+const DUPLICATE_STATUSES = new Set([400, 409, 422]);
+const DUPLICATE_PATTERN =
+  /already\s+(?:exist\w*|been\s+(?:created|registered|added|taken|used)|registered|present|taken|in\s+use)|duplicate\s+(?:entry|record|value|key|resource|request)|unique\s+constraint|resource\s+already/i;
+
+/**
+ * A create/update that is rejected because the resource already exists is a
+ * valid positive outcome: the state the test wanted is already in place. This
+ * happens naturally when a suite is re-run against a stateful API or when a
+ * scenario replays a request that its standalone test already performed.
+ */
+export function isDuplicateConflict(status, response, method) {
+  if (!DUPLICATE_METHODS.has(String(method || '').toUpperCase())) return false;
+  if (!DUPLICATE_STATUSES.has(Number(status))) return false;
+  const body = typeof response?.body === 'string' ? response.body : JSON.stringify(response?.body ?? '');
+  return Boolean(body) && DUPLICATE_PATTERN.test(body);
+}
+
+export function statusAssertion(status, spec, response, method) {
   if (spec.expect4xx || spec.expectedStatusRange === '4xx') {
     return {
       name: 'Status code is 4xx',
@@ -147,11 +165,21 @@ function statusAssertion(status, spec) {
   }
   const expected = Array.isArray(spec.expectedStatus) ? spec.expectedStatus.filter(Boolean) : [];
   if (expected.length) {
+    // An explicit expectation from the collection script always wins.
     return {
       name: `Status code is ${expected.join(' or ')}`,
       passed: expected.includes(status),
       expected,
       actual: status,
+    };
+  }
+  if (spec.duplicateAsPass !== false && isDuplicateConflict(status, response, method)) {
+    return {
+      name: 'Status code is 2xx or duplicate conflict',
+      passed: true,
+      expected: '2xx or 400/409/422 duplicate',
+      actual: status,
+      note: 'The response reports that the resource already exists; treated as an expected duplicate.',
     };
   }
   return {
@@ -214,6 +242,7 @@ function specFromMeta(requestRow, settings) {
     requiredFields: meta.requiredFields || [],
     script: request.scripts?.test || '',
     expect4xx: false,
+    duplicateAsPass: settings.duplicateAsPass !== false,
     override: null,
   };
 }
@@ -382,7 +411,7 @@ async function executeCase({ name, category, spec, requestRow, variables, collec
     bodyTruncated: storedBody.truncated,
   };
 
-  assertions.push(statusAssertion(response.status, spec));
+  assertions.push(statusAssertion(response.status, spec, response, prepared.method));
 
   if (Number(spec.maxResponseTimeMs) > 0) {
     assertions.push({
@@ -644,6 +673,7 @@ export async function startRun(runId) {
       });
 
       const spec = parseJson(test.spec, {});
+      if (spec.duplicateAsPass === undefined) spec.duplicateAsPass = settings.duplicateAsPass !== false;
       const result = await executeCase({
         name: test.name,
         category: test.category,
